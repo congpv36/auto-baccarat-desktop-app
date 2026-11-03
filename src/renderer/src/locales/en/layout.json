@@ -99,5 +99,7 @@
   "saba_unauthorized_title": "SABA Nickname Required",
   "saba_unauthorized_message": "Please create a nickname for the SABA.games lobby on the website and then come back to try again later.",
   "region_restricted_title": "Regional restriction",
-  "region_restricted_message": "We are not allowed to offer games in your region."
+  "region_restricted_message": "We are not allowed to offer games in your region.",
+  "switch_round_finished_title": "Completed",
+  "switch_round_finished_message": "All accounts have finished their round. Betting has stopped."
 }

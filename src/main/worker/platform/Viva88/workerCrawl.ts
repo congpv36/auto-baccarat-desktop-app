@@ -547,7 +547,7 @@ async function checkSwitchAccount(account: AccountType): Promise<void> {
       `${reason}, switching account.`,
       'Program'
     )
-    port.postMessage({ type: 'SwitchAccount', data: `${reason} - switched account` })
+    port.postMessage({ type: 'SwitchAccount', data: reason })
     stopping = true
     disconnectSocket()
     process.exit(0)

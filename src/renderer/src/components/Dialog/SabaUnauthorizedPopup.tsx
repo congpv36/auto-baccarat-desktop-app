@@ -6,8 +6,11 @@ export type SabaUnauthorizedInfo = {
   platformName: string
   loginID: string
   // i18n keys (layout namespace); default to the SABA nickname notice
-  titleKey?: 'saba_unauthorized_title' | 'region_restricted_title'
-  messageKey?: 'saba_unauthorized_message' | 'region_restricted_message'
+  titleKey?: 'saba_unauthorized_title' | 'region_restricted_title' | 'switch_round_finished_title'
+  messageKey?:
+    | 'saba_unauthorized_message'
+    | 'region_restricted_message'
+    | 'switch_round_finished_message'
 }
 
 export default function SabaUnauthorizedPopup({

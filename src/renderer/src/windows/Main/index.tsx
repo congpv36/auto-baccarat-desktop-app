@@ -90,9 +90,20 @@ export default function Main() {
         messageKey: 'region_restricted_message'
       })
     })
+    window.electron.ipcRenderer.on(
+      'SwitchRoundFinished',
+      (_event, payload: SabaUnauthorizedInfo) => {
+        setSabaUnauthorized({
+          ...payload,
+          titleKey: 'switch_round_finished_title',
+          messageKey: 'switch_round_finished_message'
+        })
+      }
+    )
     return () => {
       window.electron.ipcRenderer.removeAllListeners('SabaUnauthorized')
       window.electron.ipcRenderer.removeAllListeners('RegionRestricted')
+      window.electron.ipcRenderer.removeAllListeners('SwitchRoundFinished')
     }
   }, [])
 

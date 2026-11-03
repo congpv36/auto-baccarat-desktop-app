@@ -99,5 +99,7 @@
   "saba_unauthorized_title": "Chưa có Nickname SABA",
   "saba_unauthorized_message": "Vui lòng tạo nickname cho sảnh SABA.games trên website, sau đó quay lại và thử lại.",
   "region_restricted_title": "Giới hạn khu vực",
-  "region_restricted_message": "Chúng tôi không được phép cung cấp trò chơi tại khu vực của bạn."
+  "region_restricted_message": "Chúng tôi không được phép cung cấp trò chơi tại khu vực của bạn.",
+  "switch_round_finished_title": "Hoàn thành",
+  "switch_round_finished_message": "Tất cả tài khoản đã chạy xong một lượt. Chương trình đã dừng."
 }

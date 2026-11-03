@@ -37,6 +37,7 @@ import { refreshAccessToken } from '@/browserWindows/service/refreshAccessToken'
 import { setupAutoUpdater } from '@/browserWindows/service/setupAutoUpdater'
 import { updateDataAccount } from '@/browserWindows/service/updateDataAccount'
 import { updateDataListAccount } from '@/browserWindows/service/updateDataListAccount'
+import { resetSwitchRound } from '@/worker/lib/handleMoveAccountToEnd'
 import { systemLogToFile } from '@/worker/lib/systemLogToFile'
 
 export async function createMainWindow(account: {
@@ -302,6 +303,7 @@ export async function createMainWindow(account: {
   })
 
   ipcMain.on('LoginAccount', (_, account) => {
+    resetSwitchRound(account.platformName)
     handleLoginAccount(account, mainWindow)
   })
 

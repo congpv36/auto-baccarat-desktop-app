@@ -99,5 +99,7 @@
   "saba_unauthorized_title": "需要 SABA 昵称",
   "saba_unauthorized_message": "请在网站上为 SABA.games 大厅创建昵称，然后返回稍后重试。",
   "region_restricted_title": "地区限制",
-  "region_restricted_message": "我们无法在您所在的地区提供游戏。"
+  "region_restricted_message": "我们无法在您所在的地区提供游戏。",
+  "switch_round_finished_title": "已完成",
+  "switch_round_finished_message": "所有账户已完成一轮投注，程序已停止。"
 }
