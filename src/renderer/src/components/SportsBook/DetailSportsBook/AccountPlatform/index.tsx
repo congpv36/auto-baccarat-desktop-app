@@ -180,7 +180,7 @@ const AccountPlatform: React.FC<AccountPlatformProps> = ({ account, index }) => 
       return 'text-blue-color'
     }
 
-    return 'text-[#FFFF00]'
+    return 'text-[#B45309]'
   }, [accountState])
 
   const showLog = [ACCOUNT_STATUS.IN_PROGRESS, ACCOUNT_STATUS.LOGOUT, ACCOUNT_STATUS.EXIT].includes(

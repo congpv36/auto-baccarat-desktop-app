@@ -30,6 +30,11 @@ import {
   SabaSession,
   signSabaName
 } from '@/worker/platform/Viva88/actions/getSabaSession'
+import {
+  createEvoSocketCipher,
+  EvoSocketCipher,
+  isEvoWsEncryptionSupported
+} from '@/worker/platform/Viva88/helper/evoSocketCipher'
 
 /**
  * SABA mini-game Socket.IO worker (Big Small / Se Die).
@@ -187,6 +192,7 @@ if (!port) throw new Error('IllegalState')
 
 let socket: Socket | null = null
 let evoSocket: WebSocket | null = null
+const evoSocketCiphers = new WeakMap<WebSocket, EvoSocketCipher>()
 let evoReconnectTimeoutId: NodeJS.Timeout | null = null
 let currentAccount: AccountType | null = null
 let gameType: string | null = null
@@ -1321,6 +1327,12 @@ function randomEvoId(): string {
   return Math.random().toString(36).slice(2, 12).padEnd(10, '0')
 }
 
+function sendEvoMessage(client: WebSocket, payload: unknown): void {
+  const text = JSON.stringify(payload)
+  const cipher = evoSocketCiphers.get(client)
+  client.send(cipher ? cipher.encode(text) : text)
+}
+
 function sendEvoChip(
   client: WebSocket,
   table: EvoTableConfig,
@@ -1343,7 +1355,7 @@ function sendEvoChip(
   }
   console.log(`\n========== EVO CLIENT SEND: ${type} ==========`)
   console.dir(payload, { depth: null, colors: true })
-  client.send(JSON.stringify(payload))
+  sendEvoMessage(client, payload)
 }
 
 /** True while a sent bet has not been settled, or betting is stopped. */
@@ -1560,13 +1572,11 @@ async function openEvoConnection(
 
   // Tables with ws_encryption only accept an encrypted socket (encrypted=true&nonce=...);
   // the plain JSON socket is kicked out at once (reason "other"), so do not connect
-  if (session.wsEncryption) {
-    await logAndNotify(
-      port,
-      account,
-      `Evolution table ${table.name} requires an encrypted socket (ws_encryption ${session.wsEncryption}), which is not supported.`,
-      { fields: { status: STATUS_ACCOUNT.EXIT } }
-    )
+  if (session.wsEncryption && !isEvoWsEncryptionSupported(session.wsEncryption)) {
+    const message = `Evolution table ${table.name} (${table.tableId}) requires an encrypted socket (ws_encryption ${session.wsEncryption}), which is not supported. Stopped.`
+    log(message)
+    await accountLogToFile(account.platformName, account.loginID, message, 'Program')
+    await logAndNotify(port, account, message, { fields: { status: STATUS_ACCOUNT.EXIT } })
     stopping = true
     disconnectSocket()
     return
@@ -1574,6 +1584,12 @@ async function openEvoConnection(
 
   evoChipAmounts = session.chipAmounts
   connectEvoSocket(account, session, proxyAgent, reconnectionCount)
+}
+
+function toBuffer(raw: WebSocket.RawData): Buffer {
+  if (Buffer.isBuffer(raw)) return raw
+  if (Array.isArray(raw)) return Buffer.concat(raw)
+  return Buffer.from(raw)
 }
 
 function connectEvoSocket(
@@ -1593,16 +1609,21 @@ function connectEvoSocket(
     ...(proxyAgent && { agent: proxyAgent })
   })
   evoSocket = client
+  const cipher =
+    session.wsEncryption && session.nonce
+      ? createEvoSocketCipher(session.wsEncryption, session.instance, session.nonce)
+      : null
+  if (cipher) evoSocketCiphers.set(client, cipher)
 
   client.on('open', () => {
-    log('Evolution socket connected.')
+    log(`Evolution socket connected${cipher ? ` (encrypted ${session.wsEncryption})` : ''}.`)
     const established = {
       log: {
         type: 'CLIENT_SOCKET_CONNECTION_ESTABLISHED',
         value: {
           reconnectionCount,
-          compression: 'none',
-          encryption: 'none',
+          compression: cipher ? 'app-level' : 'none',
+          encryption: cipher ? 'enabled' : 'none',
           channel: 'PCMac',
           orientation: 'landscape',
           gameDimensions: { width: 1600, height: 900 },
@@ -1612,11 +1633,17 @@ function connectEvoSocket(
     }
     console.log('\n========== EVO CLIENT SEND ==========')
     console.dir(established, { depth: null, colors: true })
-    client.send(JSON.stringify(established))
+    sendEvoMessage(client, established)
   })
 
-  client.on('message', (raw: WebSocket.RawData) => {
-    let message: unknown = raw.toString()
+  client.on('message', (raw: WebSocket.RawData, isBinary: boolean) => {
+    let message: unknown
+    try {
+      message = cipher && isBinary ? cipher.decode(toBuffer(raw)) : raw.toString()
+    } catch (error) {
+      log('Failed to decode Evolution message:', error instanceof Error ? error.message : error)
+      return
+    }
     try {
       message = JSON.parse(message as string)
     } catch {

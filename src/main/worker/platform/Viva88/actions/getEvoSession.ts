@@ -4,6 +4,10 @@ import { Response } from 'node-fetch'
 import { AccountType } from '@shared/common/types'
 
 import { fetchWithTimeout } from '@/worker/lib/fetchWithTimeout'
+import {
+  createEvoConnectionNonce,
+  isEvoWsEncryptionSupported
+} from '@/worker/platform/Viva88/helper/evoSocketCipher'
 
 // Evolution live casino in the Viva88 3rd-party game list; the table is picked by /config
 const EVO_VENDOR_ID = 92
@@ -17,7 +21,7 @@ const GEO_RESTRICTED_PATH = '/prohibited-geo-location'
 export class EvoGeoRestrictedError extends Error {}
 
 // Version of the Evolution web client the requests pretend to come from
-const EVO_CLIENT_VERSION = '6.20261013.73616.66352-7cee8b959e-r2'
+const EVO_CLIENT_VERSION = '6.20261120.73049.67787-265b0834f7-r2'
 export const EVO_USER_AGENT =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36'
 
@@ -36,6 +40,8 @@ type EvoSession = {
   entryHops: string[]
   // Set when the table only accepts an encrypted socket (encrypted=true&nonce=...), e.g. "1:3"
   wsEncryption?: string
+  instance: string
+  nonce?: string
 }
 
 type EvoConfig = {
@@ -196,9 +202,15 @@ export async function getEvoSession(
 
   const host = config.serverHost || entryUrl.host
   const instance = `${randomInstanceId()}-${config.playerId}-${config.table_id || tableId}`
+  const wsEncryption = config.ws_encryption || undefined
+  const nonce =
+    wsEncryption && isEvoWsEncryptionSupported(wsEncryption)
+      ? createEvoConnectionNonce()
+      : undefined
   const socketUrl =
     `wss://${host}${config.wsUrl}` +
-    `&instance=${encodeURIComponent(instance)}&client_version=${EVO_CLIENT_VERSION}`
+    `&instance=${encodeURIComponent(instance)}&client_version=${EVO_CLIENT_VERSION}` +
+    (nonce ? `&encrypted=true&nonce=${encodeURIComponent(nonce)}` : '')
 
   return {
     host,
@@ -209,6 +221,8 @@ export async function getEvoSession(
     tableId: config.table_id || tableId,
     chipAmounts: parseChipAmounts(config.chipAmounts),
     entryHops: hops,
-    wsEncryption: config.ws_encryption
+    wsEncryption,
+    instance,
+    nonce
   }
 }
