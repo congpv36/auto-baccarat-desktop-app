@@ -28,7 +28,7 @@ const LayoutContent: React.FC = () => {
         <div className="flex-1 flex flex-col overflow-hidden">
           <AppTopBar />
 
-          <div className="mt-[32px] flex-1">
+          <div className="flex-1">
             <Outlet />
           </div>
         </div>
