@@ -33,6 +33,7 @@ const LayoutContent: React.FC = () => {
           </div>
         </div>
       </div>
+      <div className="fixed inset-0 z-[9999] pointer-events-none border border-black" />
     </div>
   )
 }
